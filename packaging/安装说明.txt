@@ -19,15 +19,15 @@ macOS / Linux（含 SteamOS，Linux 为实验性支持，尚未实机测试）�
   bash install.sh
   （装在别处的加 --game-dir "游戏文件夹"。卸载用 bash install.sh --uninstall）。
   macOS 上安装后会同时清除新装文件的隔离标记。用 Steam 启动时，在游戏属性 → 启动选项填：
-  - Intel Mac / Linux 原生版：./run_bepinex.sh %command%
-  - Apple Silicon（M 系列）：arch -x86_64 ./run_bepinex.sh %command%
-    （当前 BepInExPack_Silksong 的 libdoorstop.dylib 仅支持 x86_64，必须通过上面的 arch -x86_64 命令经 Rosetta 2 运行，不能省略）。
+  - macOS：/bin/sh ./run_bepinex.sh %command%。Apple Silicon 全新安装使用官方 Universal 包 5.4.23.6，默认原生运行。
+  - 已装旧版的 M 系列 Mac：安装器保留现有 BepInEx。若 Doorstop 仅支持 x86_64，请用 /usr/bin/arch -x86_64 /bin/sh ./run_bepinex.sh %command%（Rosetta 2）。要切换到原生模式，请退出游戏，备份并移走 BepInEx/core、libdoorstop.dylib 和 run_bepinex.sh，保留 plugins 和 config，重跑安装器并改用上面的 macOS 启动选项。
+  - Linux 原生版：./run_bepinex.sh %command%
   - Linux 若在 Steam 中强制使用 Proton 跑 Windows 版，请改用 Windows 安装方式并设置 WINEDLLOVERRIDES="winhttp=n,b" %command%。
 用 r2modman / Gale 等模组管理器的：不要用 install.bat / install.sh，见下面“手动安装”。
 
 【需要】
 - 正版《空洞骑士：丝之歌》1.1.33339（“悲恸之海”更新）或更新的版本；还在玩旧版 1.0.30000 的，请用 0.14.0
-- BepInEx 5（BepInExPack_Silksong 1.0.3；测试用 BepInEx 5.4.23）
+- BepInEx 5（Apple Silicon 用 BepInEx_macos_universal_5.4.23.6.zip，其余平台用 BepInExPack_Silksong 1.0.3）
 - silksong_modding 的 DataManager 1.2.2、I18N 1.1.1
 - jakobhellermann 的 UnitySceneRepacker 0.3.0（没装《空洞骑士》也需要）
 一键安装会自动补齐 BepInEx 和这三个前置插件。
@@ -85,15 +85,15 @@ On macOS / Linux (including SteamOS; Linux support is experimental and untested)
   bash install.sh
   (pass --game-dir "<game folder>" if installed elsewhere. Uninstall with bash install.sh --uninstall.)
   On macOS, the script also clears quarantine flags on installed files. To launch through Steam, set Launch Options to:
-  - Intel Mac / Linux native: ./run_bepinex.sh %command%
-  - Apple Silicon (M-series): arch -x86_64 ./run_bepinex.sh %command%
-    (BepInExPack_Silksong's libdoorstop.dylib is x86_64-only, so running with arch -x86_64 via Rosetta 2 is required).
+  - macOS: /bin/sh ./run_bepinex.sh %command%. Fresh Apple Silicon installs use the official Universal build of BepInEx 5.4.23.6 and run natively by default.
+  - Existing Apple Silicon installs: the installer preserves BepInEx. For x86_64-only Doorstop, use /usr/bin/arch -x86_64 /bin/sh ./run_bepinex.sh %command% (Rosetta 2). To switch to native mode, quit the game, back up and move aside BepInEx/core, libdoorstop.dylib and run_bepinex.sh. Keep plugins and config, rerun the installer and use the macOS launch options above.
+  - Native Linux: ./run_bepinex.sh %command%
   - Linux running the Windows build via Proton: use the Windows install layout and set WINEDLLOVERRIDES="winhttp=n,b" %command%.
 Using r2modman / Gale or another mod manager: don't use install.bat / install.sh, see "Manual install" below.
 
 Requirements
 - Hollow Knight: Silksong 1.1.33339 (the Sea of Sorrow update) or later; for the old game version 1.0.30000, use 0.14.0
-- BepInEx 5 (BepInExPack_Silksong 1.0.3; tested with BepInEx 5.4.23)
+- BepInEx 5 (BepInEx_macos_universal_5.4.23.6.zip on Apple Silicon, BepInExPack_Silksong 1.0.3 elsewhere)
 - DataManager 1.2.2 and I18N 1.1.1 by silksong_modding
 - UnitySceneRepacker 0.3.0 by jakobhellermann (required even without Hollow Knight)
 The one-click installer installs BepInEx and all three plugins.

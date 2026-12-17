@@ -5,7 +5,7 @@
 # 说明：macOS 已实机验证；Linux / SteamOS 支持目前为实验性实现，尚未在真机测试。
 # 做的事（只做这些）：
 #   1. 找到《空洞骑士：丝之歌》的游戏文件夹（Steam 自动找；找不到会让你粘贴路径；也可以用 --game-dir 指定）。
-#   2. 没装 BepInEx 5 的，从 Thunderstore 下载 BepInExPack_Silksong 装进游戏文件夹（校验 SHA-256，只加当前系统所需文件，不改游戏原文件）。
+#   2. 没装 BepInEx 5 的，Apple Silicon 下载官方 Universal 包，其余平台下载 Thunderstore 的 BepInExPack_Silksong（校验 SHA-256，只加当前系统所需文件，不改游戏原文件）。
 #   3. 缺前置插件 DataManager、I18N、UnitySceneRepacker 的，从 Thunderstore 下载（校验 SHA-256），放进 BepInEx/plugins。
 #      没有《空洞骑士》也装这三个，包括 UnitySceneRepacker 的当前系统原生库。
 #   4. 把这个压缩包里的 BepInEx/plugins/Godhome 整个换进游戏：先核对安装包（文件清单 Godhome.files.sha256、版本），
@@ -79,10 +79,20 @@ case "$OS_NAME" in
 esac
 
 # 要装的前置（Thunderstore 作者|名字|版本|主 DLL|同目录的配套文件，空格分隔|官方包 SHA-256）。
-BEPINEX_NS='silksong_modding'
-BEPINEX_NAME='BepInExPack_Silksong'
-BEPINEX_VER='1.0.3'
-BEPINEX_SHA256='a343275c6953ff12233e059d6d406fbdb9faf795fa695f12d5e7ad5c70fb6da7'
+# Rosetta 下 uname -m 也可能是 x86_64。
+APPLE_SILICON=0
+if [ "$OS_TYPE" = macos ] && { [ "$(uname -m)" = arm64 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; }; then
+    APPLE_SILICON=1
+    BEPINEX_NS='BepInEx'
+    BEPINEX_NAME='BepInEx_macos_universal'
+    BEPINEX_VER='5.4.23.6'
+    BEPINEX_SHA256='2e711e21f6570da964fce4654b1976500dbe043f61778bce0008500078564638'
+else
+    BEPINEX_NS='silksong_modding'
+    BEPINEX_NAME='BepInExPack_Silksong'
+    BEPINEX_VER='1.0.3'
+    BEPINEX_SHA256='a343275c6953ff12233e059d6d406fbdb9faf795fa695f12d5e7ad5c70fb6da7'
+fi
 
 # UnitySceneRepacker：没装《空洞骑士》也必须有，缺了、装不上就停下，不装织忆圣所（PR #17）。
 DEP_NAMES=(
@@ -205,7 +215,7 @@ usage() {
   --uninstall           卸载模组（删已知织忆圣所目录及缓存；其他副本单独询问）/ uninstall mod only
   --no-repacker         只用已装好的 UnitySceneRepacker / require an existing UnitySceneRepacker installation
   --with-repacker       兼容旧命令，默认已开启 / accepted for compatibility, now the default
-  --no-download         离线模式，不联网下载 / do not download from Thunderstore
+  --no-download         离线模式，不联网下载 / use local packages only
   --package-dir <path>  使用本地下载好的前置 zip 目录 / local package zip folder
   --yes, -y             自动确认安装 / non-interactive yes
   --help, -h            显示此帮助 / show this help
@@ -874,6 +884,11 @@ verify_package_sha256() {
 get_package_zip() {
     local ns="$1" name="$2" ver="$3" expected_sha="$4"
     local file="${ns}-${name}-${ver}.zip"
+    local url="https://thunderstore.io/package/download/${ns}/${name}/${ver}/"
+    if [ "$name" = BepInEx_macos_universal ]; then
+        file="${name}_${ver}.zip"
+        url="https://github.com/BepInEx/BepInEx/releases/download/v${ver}/${file}"
+    fi
     # 先看玩家自己下好的：--package-dir，或者放在安装脚本旁边（含 deps 子文件夹）。
     local local_dir local_zip
     for local_dir in "$PACKAGE_DIR" "$SCRIPT_DIR" "$SCRIPT_DIR/deps"; do
@@ -886,7 +901,6 @@ get_package_zip() {
             return 0
         fi
     done
-    local url="https://thunderstore.io/package/download/${ns}/${name}/${ver}/"
     if [ "$NO_DOWNLOAD" -eq 1 ]; then
         fail "缺 ${file}（加了 --no-download，不联网）。去 ${url} 下载，放进 --package-dir 指的文件夹或 install.sh 旁边。" \
              "missing ${file} (--no-download)"
@@ -949,6 +963,16 @@ expand_package() {
         fail "解压后发现符号链接，拒绝继续：${zip}" "symlink found after extracting zip"
     fi
 
+    # 官方 Universal 包由固定 SHA-256 校验，没有 Thunderstore manifest。
+    if [ "$name" = BepInEx_macos_universal ]; then
+        local required
+        for required in BepInEx/core/BepInEx.dll BepInEx/core/BepInEx.Preloader.dll libdoorstop.dylib run_bepinex.sh; do
+            [ -f "$dir/$required" ] || fail "官方包缺少 $required" "Missing $required in BepInEx archive"
+        done
+        printf '%s' "$dir"
+        return 0
+    fi
+
     local mf="$dir/manifest.json"
     if [ ! -f "$mf" ]; then
         fail "${zip} 里没有 manifest.json，不像 Thunderstore 的包" "no manifest.json in the package"
@@ -1009,6 +1033,8 @@ get_installed_version() {
 
 check_doorstop_config() {
     local game="$1"
+    # 官方 macOS 包由 run_bepinex.sh 配置 Doorstop，不附带 ini。
+    [ "$OS_TYPE" != macos ] || return 0
     local cfg="$game/doorstop_config.ini"
     if [ ! -f "$cfg" ]; then
         warn "缺少 doorstop_config.ini，BepInEx 可能无法随游戏启动 / doorstop_config.ini is missing; BepInEx may not load"
@@ -1375,20 +1401,14 @@ print_launch_notes() {
         say "macOS 启动说明（非常重要）：" "macOS launch notes (important):"
         say "  1. 用 Steam 启动时，右键游戏 → 属性 → 通用 → 启动选项，填：" \
             "  1. In Steam: right click the game → Properties → General → Launch Options, set:"
-        if [ "$(uname -m)" = "arm64" ] && ! file "$game/libdoorstop.dylib" 2>/dev/null | grep -q 'arm64'; then
-            printf '     %sarch -x86_64 ./run_bepinex.sh %%command%%%s\n' "$C_CYAN" "$C_RESET"
-            warn "检测到 Apple Silicon (arm64)，但当前 libdoorstop.dylib 仅支持 x86_64："
-            say "     必须通过上面的 arch -x86_64 启动命令（Rosetta 2）运行，不能省略 arch -x86_64。" \
-                "     Apple Silicon with x86_64-only libdoorstop.dylib requires 'arch -x86_64 ./run_bepinex.sh %command%' (Rosetta 2)."
-            say "  2. 终端直接启动时请先 cd 到游戏目录再执行：" \
-                "  2. To launch directly from Terminal, cd into the game folder first:"
-            printf '     %scd "%s" && arch -x86_64 ./run_bepinex.sh%s\n' "$C_CYAN" "$game" "$C_RESET"
-        else
-            printf '     %s./run_bepinex.sh %%command%%%s\n' "$C_CYAN" "$C_RESET"
-            say "  2. 终端直接启动时请先 cd 到游戏目录再执行：" \
-                "  2. To launch directly from Terminal, cd into the game folder first:"
-            printf '     %scd "%s" && ./run_bepinex.sh%s\n' "$C_CYAN" "$game" "$C_RESET"
+        local launcher='/bin/sh'
+        if [ "$APPLE_SILICON" -eq 1 ] && ! file -b "$game/libdoorstop.dylib" | grep 'arm64' >/dev/null; then
+            launcher='/usr/bin/arch -x86_64 /bin/sh'
+            warn "已有的 Doorstop 不支持 ARM64，保留 Rosetta 2 启动方式 / Existing Doorstop needs Rosetta 2."
         fi
+        printf '     %s%s ./run_bepinex.sh %%command%%%s\n' "$C_CYAN" "$launcher" "$C_RESET"
+        say "  2. 从终端直接启动：" "  2. To launch directly from Terminal:"
+        printf '     %scd "%s" && %s ./run_bepinex.sh "%s"%s\n' "$C_CYAN" "$game" "$launcher" "$APP_NAME" "$C_RESET"
     else
         say "Linux / SteamOS（实验性，尚未实机测试）启动说明：" "Linux / SteamOS (experimental, untested) launch notes:"
         say "  1. 用 Steam（Linux 原生版）启动时，右键游戏 → 属性 → 通用 → 启动选项，填：" \
@@ -1582,6 +1602,12 @@ rm -f "$WRITE_TEST_DIR/.godhome-write-test.$$"
 
 BEPINEX_OK=0
 bepinex_ok "$GAME_DIR" && BEPINEX_OK=1
+# 不能将旧的 x86_64 加载器或核心与新包混装。
+if [ "$APPLE_SILICON" -eq 1 ] && [ "$BEPINEX_OK" -eq 0 ] &&
+   { [ -e "$GAME_DIR/$LOADER_NAME" ] || [ -e "$GAME_DIR/run_bepinex.sh" ] || [ -d "$GAME_DIR/BepInEx/core" ]; }; then
+    fail "BepInEx 安装不完整。请备份并移走旧 core、libdoorstop.dylib 和 run_bepinex.sh 后重试。" \
+         "Incomplete BepInEx install. Back up and move aside BepInEx/core, libdoorstop.dylib and run_bepinex.sh, then retry."
+fi
 CURRENT="$(installed_godhome "$GAME_DIR")"
 
 say "要做的 / plan:"

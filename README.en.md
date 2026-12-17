@@ -57,16 +57,17 @@ Screenshots are from the Chinese version of the game. All but the last one show 
 
 - **Windows**: double-click `install.bat`. To uninstall, double-click `uninstall.bat`. For a game installed elsewhere, run `install.ps1 -GameDir "<game folder>"`.
 - **macOS / Linux** (including SteamOS; Linux support is experimental and untested): open Terminal in the extracted folder and run `bash install.sh`. Uninstall with `bash install.sh --uninstall`; pass `--game-dir "<game folder>"` if the game is installed elsewhere. Then set Steam's Launch Options to:
-  - Intel Mac, Linux native: `./run_bepinex.sh %command%`
-  - Apple Silicon (M-series): `arch -x86_64 ./run_bepinex.sh %command%`. `BepInExPack_Silksong`'s `libdoorstop.dylib` is `x86_64`-only, so the game has to run through Rosetta 2 with `arch -x86_64`.
+  - macOS: `/bin/sh ./run_bepinex.sh %command%`. Fresh Apple Silicon installs use the [official Universal build](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) of BepInEx 5.4.23.6 and run natively by default.
+  - Existing Apple Silicon installs: the installer preserves BepInEx. For x86_64-only Doorstop, use `/usr/bin/arch -x86_64 /bin/sh ./run_bepinex.sh %command%` (Rosetta 2). To switch to native mode, quit the game, back up and move aside `BepInEx/core`, `libdoorstop.dylib` and `run_bepinex.sh`. Keep `plugins` and `config`, rerun the installer and use the macOS launch options above.
+  - Native Linux: `./run_bepinex.sh %command%`
 - **r2modman, Gale and other mod managers**: do not run the one-click installer. Install the dependencies in your manager, then copy `BepInEx/plugins/Godhome` from the archive into that profile's `BepInEx/plugins` (see Manual install in the archive's `README.txt`).
 
-The installer finds the game in your Steam libraries, installs BepInEx and the dependency plugins from Thunderstore if they are missing (including UnitySceneRepacker even without *Hollow Knight*), then copies the mod to `BepInEx/plugins/Godhome`. It never touches your saves or the game's own files. **To update**, extract the new archive into a new, empty folder and run the installer again.
+The installer finds the game in your Steam libraries, installs BepInEx and the dependency plugins if they are missing (including UnitySceneRepacker even without *Hollow Knight*), then copies the mod to `BepInEx/plugins/Godhome`. It never touches your saves or the game's own files. **To update**, extract the new archive into a new, empty folder and run the installer again.
 
 You need (the installer sets these up):
 
 - *Hollow Knight: Silksong* 1.1.33339 (the Sea of Sorrow update) or later (tested on 1.1.33404). For the old game version 1.0.30000, use 0.14.0.
-- BepInEx 5 (`silksong_modding-BepInExPack_Silksong` 1.0.3)
+- BepInEx 5 (Universal 5.4.23.6 on Apple Silicon, `silksong_modding-BepInExPack_Silksong` 1.0.3 elsewhere)
 - Dependency plugins (on Thunderstore): `silksong_modding-DataManager` 1.2.2, `silksong_modding-I18N` 1.1.1 and `jakobhellermann-UnitySceneRepacker` 0.3.0
 - To use the original Godhome, install *Hollow Knight* on the same computer. Steam installs are found automatically; otherwise set `Experimental.Hk1GameDir` in `BepInEx\config\local.silksong.godhome.cfg` to the *Hollow Knight* game folder.
 

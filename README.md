@@ -57,16 +57,17 @@ BepInEx 5 插件。非官方粉丝作品，与 Team Cherry 无关。
 
 - **Windows**：双击 `install.bat`。卸载双击 `uninstall.bat`。游戏装在别处时用 `install.ps1 -GameDir "<游戏文件夹>"`。
 - **macOS / Linux**（含 SteamOS；Linux 为实验性支持，尚未实机测试）：在终端进入解压目录，运行 `bash install.sh`。卸载用 `bash install.sh --uninstall`；游戏装在别处用 `bash install.sh --game-dir "<游戏文件夹>"`。装好后在 Steam 的启动选项里填：
-  - Intel Mac、Linux 原生版：`./run_bepinex.sh %command%`
-  - Apple Silicon（M 系列）：`arch -x86_64 ./run_bepinex.sh %command%`。当前 `BepInExPack_Silksong` 的 `libdoorstop.dylib` 只支持 `x86_64`，必须加 `arch -x86_64`，经 Rosetta 2 启动。
+  - macOS：`/bin/sh ./run_bepinex.sh %command%`。Apple Silicon 全新安装使用[官方 Universal 包](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) 5.4.23.6，默认原生运行。
+  - 已装旧版的 M 系列 Mac：安装器保留现有 BepInEx。若 Doorstop 仅支持 x86_64，请用 `/usr/bin/arch -x86_64 /bin/sh ./run_bepinex.sh %command%`（Rosetta 2）。要切换到原生模式，请退出游戏，备份并移走 `BepInEx/core`、`libdoorstop.dylib` 和 `run_bepinex.sh`，保留 `plugins` 和 `config`，重跑安装器并改用上面的 macOS 启动选项。
+  - Linux 原生版：`./run_bepinex.sh %command%`
 - **r2modman、Gale 等模组管理器**：不要运行一键安装脚本。先在管理器里装好前置，再把压缩包里的 `BepInEx/plugins/Godhome` 复制进对应配置的 `BepInEx/plugins`（见压缩包里 `README.txt` 的手动安装说明）。
 
-安装脚本会自动找到 Steam 里的游戏，缺的 BepInEx 和前置插件从 Thunderstore 下载装好（没装《空洞骑士》也会装 UnitySceneRepacker），再把模组复制进 `BepInEx/plugins/Godhome`。它不碰存档和游戏原文件。**更新**：把新版压缩包解压到一个新的空文件夹，再运行一次安装脚本。
+安装脚本会自动找到 Steam 里的游戏，自动补齐 BepInEx 和前置插件（没装《空洞骑士》也会装 UnitySceneRepacker），再把模组复制进 `BepInEx/plugins/Godhome`。它不碰存档和游戏原文件。**更新**：把新版压缩包解压到一个新的空文件夹，再运行一次安装脚本。
 
 需要（一键安装会自动装好）：
 
 - 正版《空洞骑士：丝之歌》1.1.33339（“悲恸之海”更新）或更新的版本（已在 1.1.33404 上实测）。旧版 1.0.30000 请用 0.14.0。
-- BepInEx 5（`silksong_modding-BepInExPack_Silksong` 1.0.3）
+- BepInEx 5（Apple Silicon 用官方 Universal 5.4.23.6，其余平台用 `silksong_modding-BepInExPack_Silksong` 1.0.3）
 - 前置插件（Thunderstore 上有）：`silksong_modding-DataManager` 1.2.2、`silksong_modding-I18N` 1.1.1、`jakobhellermann-UnitySceneRepacker` 0.3.0
 - 想用前作神居，还需在同一台电脑安装《空洞骑士》。Steam 版会自动找到；装在别处的，在 `BepInEx\config\local.silksong.godhome.cfg` 的 `Experimental.Hk1GameDir` 里填前作的游戏目录。
 
